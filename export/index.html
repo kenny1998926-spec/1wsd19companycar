@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>公司車借用</title>
+    <style>
+      :root {
+        --bg: #f3f1ec;
+        --surface: #fbfaf7;
+        --ink: #1c1b18;
+        --muted: #6f6a62;
+        --faint: #8d877e;
+        --line: #e3dfd6;
+        --line-strong: #c9c2b6;
+        --hold: #ece8e0;
+        --accent: #1e3a4c;
+        --accent-fg: #f6f3ee;
+        color-scheme: light;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "PingFang HK", "PingFang TC", "Noto Sans HK", "Microsoft JhengHei", "Heiti TC", sans-serif;
+        line-height: 1.5;
+      }
+      button, input { font: inherit; }
+      button { cursor: pointer; }
+      button:disabled { cursor: default; opacity: 0.45; }
+      .sheet {
+        max-width: 72rem;
+        margin: 0 auto;
+        padding: 1.25rem 1rem 2rem;
+      }
+      header { border-bottom: 1px solid var(--line); padding-bottom: 1rem; }
+      .top { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+      .kicker { margin: 0; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.75rem; letter-spacing: 0.14em; color: var(--muted); }
+      h1 { margin: 0.25rem 0 0; font-size: 1.5rem; letter-spacing: -0.02em; }
+      .sub, .legend { margin: 0.35rem 0 0; font-size: 0.875rem; color: var(--muted); }
+      .legend { color: var(--ink); }
+      .mono { font-family: ui-monospace, Menlo, Consolas, monospace; font-weight: 650; }
+      .times { margin: 0; text-align: right; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+      .times div { display: flex; justify-content: flex-end; gap: 0.75rem; }
+      .times dt { color: var(--muted); }
+      .times dd { margin: 0; }
+      .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.85rem; }
+      .btn {
+        min-height: 2.75rem;
+        border-radius: 0.5rem;
+        border: 1px solid var(--line);
+        background: var(--surface);
+        color: var(--ink);
+        padding: 0 0.8rem;
+      }
+      .btn:hover { border-color: var(--line-strong); }
+      #save { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+      .btn.icon { width: 2.75rem; padding: 0; }
+      .btn.ghost { border-color: transparent; background: transparent; }
+      .btn.ghost:hover { background: var(--hold); }
+      .range { min-width: 9rem; text-align: center; }
+      .range strong { display: block; font-size: 0.875rem; font-weight: 600; }
+      .range span, .hint { color: var(--muted); font-size: 0.75rem; }
+      .board { margin-top: 1rem; }
+      .grid {
+        display: grid;
+        grid-template-columns: 7.25rem repeat(6, minmax(0, 1fr));
+        gap: 0.375rem;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 0.75rem;
+        padding: 0.75rem;
+      }
+      .day { padding: 0 0.25rem 0.25rem; }
+      .day .w { margin: 0; font-size: 0.75rem; color: var(--muted); }
+      .day.today .w { color: var(--accent); }
+      .day .d { margin: 0; font-size: 0.875rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+      .rowlabel { display: flex; flex-col; justify-content: center; padding-right: 0.25rem; }
+      .rowlabel .code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.875rem; font-weight: 700; }
+      .rowlabel .when { font-size: 0.75rem; color: var(--muted); }
+      .gap { margin-top: 0.5rem; }
+      .cell {
+        position: relative;
+        display: flex;
+        width: 100%;
+        min-height: 4rem;
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: center;
+        overflow: hidden;
+        border: 0;
+        border-radius: 0.5rem;
+        padding: 0.35rem 0.5rem;
+        text-align: left;
+      }
+      .cell.free { background: var(--hold); color: var(--muted); }
+      .cell.free:hover, .cell.booked:hover { outline: 1px solid var(--line-strong); }
+      .cell.booked { background: var(--surface); border: 1px solid var(--line); color: var(--ink); padding-left: 0.7rem; }
+      .bar { position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--accent); }
+      .who { font-size: 0.875rem; font-weight: 600; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .sub, .note, .keeper { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .sub { font-size: 0.75rem; color: var(--muted); }
+      .note { font-size: 0.75rem; color: var(--faint); }
+      .keeper { font-size: 0.875rem; }
+      .hint { margin: 1rem 0 0; }
+      .phone { display: none; }
+      .tabs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.25rem; }
+      .tab {
+        min-height: 3.5rem;
+        border-radius: 0.5rem;
+        border: 1px solid var(--line);
+        background: var(--surface);
+      }
+      .tab.on { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+      .tab small, .tab b { display: block; }
+      .tab small { font-size: 0.75rem; font-weight: 400; }
+      .card { margin-top: 0.75rem; border: 1px solid var(--line); border-radius: 0.75rem; padding: 0.75rem; }
+      .card h2 { margin: 0 0 0.5rem; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.875rem; }
+      .slotname { margin: 0.4rem 0 0.2rem; font-size: 0.75rem; color: var(--muted); }
+      .overlay { position: fixed; inset: 0; background: rgba(28, 27, 24, 0.4); }
+      .dialog-wrap { position: fixed; inset: 0; display: grid; place-items: center; padding: 1rem; }
+      .dialog {
+        width: min(28rem, 100%);
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 1rem;
+        padding: 1rem;
+      }
+      .dialog[hidden], .overlay[hidden], .dialog-wrap[hidden] { display: none; }
+      .dialog-head { display: flex; justify-content: space-between; gap: 0.75rem; }
+      .eyebrow { margin: 0; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.75rem; color: var(--muted); }
+      .dialog h2 { margin: 0.25rem 0 0; font-size: 1.125rem; }
+      .dialog p { margin: 0.25rem 0 0; color: var(--muted); font-size: 0.875rem; }
+      .x { width: 2.75rem; height: 2.75rem; border: 0; background: transparent; border-radius: 0.5rem; }
+      .x:hover { background: var(--hold); }
+      form { display: flex; flex-direction: column; gap: 0.75rem; margin-top: 1rem; }
+      label { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.875rem; font-weight: 600; }
+      label span { font-weight: 400; color: var(--faint); }
+      input {
+        height: 2.75rem;
+        border: 1px solid var(--line);
+        border-radius: 0.5rem;
+        background: var(--bg);
+        padding: 0 0.75rem;
+        font-weight: 400;
+        color: var(--ink);
+      }
+      input:focus { outline: 2px solid rgba(30, 58, 76, 0.35); }
+      .foot { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; }
+      .status { margin: 0; font-size: 0.75rem; font-weight: 400; color: var(--muted); }
+      .err { margin: 0; color: var(--ink); font-size: 0.875rem; }
+      @media (max-width: 800px) {
+        .desk { display: none; }
+        .phone { display: block; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="sheet" id="sheet"></main>
+    <div class="overlay" id="overlay" hidden></div>
+    <div class="dialog-wrap" id="dialogWrap" hidden>
+      <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialogTitle">
+        <div class="dialog-head">
+          <div>
+            <p class="eyebrow" id="dialogMeta"></p>
+            <h2 id="dialogTitle">登記借用</h2>
+            <p id="dialogWhen"></p>
+          </div>
+          <button class="x" id="closeDialog" type="button" aria-label="關閉">×</button>
+        </div>
+        <form id="form">
+          <label>借車人<input name="borrower" maxlength="40" autocomplete="name" required placeholder="姓名" /></label>
+          <label>司機 <span>可選</span><input name="driver" maxlength="40" autocomplete="name" placeholder="司機姓名" /></label>
+          <label>去邊<input name="destination" maxlength="80" required placeholder="工地或目的地" /></label>
+          <label>備註 <span>可選</span><input name="note" maxlength="60" placeholder="例如 09:30 出發" /></label>
+          <p class="err" id="formError" hidden></p>
+          <div class="foot">
+            <button class="btn ghost" id="release" type="button" hidden>取消借用</button>
+            <button class="btn" id="save" type="submit">保存</button>
+            <p class="status" id="formStatus">手動保存</p>
+          </div>
+        </form>
+      </div>
+    </div>
+    <script>
+      const CARS = [
+        { code: "GC", keeper: "Alfred Wong" },
+        { code: "YX", keeper: "Christopher Ho" },
+        { code: "ZA", keeper: "Henry Tsang" },
+      ];
+      const SLOTS = [
+        { id: "am", label: "上午", time: "09:00–12:15" },
+        { id: "pm", label: "下午", time: "13:30–18:15" },
+      ];
+      const WEEKDAY = ["一", "二", "三", "四", "五", "六"];
+      const RANGE_START = "2026-12-21";
+      const RANGE_END = "2029-12-31";
+      const KEY = "wsd19-board-v1";
+      const BORROWER_KEY = "wsd19-borrower";
+
+      const sheet = document.getElementById("sheet");
+      const overlay = document.getElementById("overlay");
+      const dialogWrap = document.getElementById("dialogWrap");
+      const form = document.getElementById("form");
+      const releaseBtn = document.getElementById("release");
+      let bookings = [];
+      let savedAt = null;
+      let monday = RANGE_START;
+      let mobileDay = RANGE_START;
+      let target = null;
+      let confirmRelease = false;
+
+      function parseIso(iso) {
+        const [y, m, d] = iso.split("-").map(Number);
+        return new Date(Date.UTC(y, m - 1, d));
+      }
+      function addDays(iso, days) {
+        const date = parseIso(iso);
+        date.setUTCDate(date.getUTCDate() + days);
+        const y = date.getUTCFullYear();
+        const m = String(date.getUTCMonth() + 1).padStart(2, "0");
+        const d = String(date.getUTCDate()).padStart(2, "0");
+        return y + "-" + m + "-" + d;
+      }
+      function weekdayUtc(iso) { return parseIso(iso).getUTCDay(); }
+      function isMonday(iso) { return /^\d{4}-\d{2}-\d{2}$/.test(iso) && weekdayUtc(iso) === 1; }
+      function mondayOf(iso) {
+        const day = weekdayUtc(iso);
+        return addDays(iso, day === 0 ? -6 : 1 - day);
+      }
+      function lastMonday() { return mondayOf(RANGE_END); }
+      function clampMonday(value) {
+        if (!isMonday(value) || value < RANGE_START) return RANGE_START;
+        const last = lastMonday();
+        return value > last ? last : value;
+      }
+      function hkToday() {
+        return new Intl.DateTimeFormat("en-CA", {
+          timeZone: "Asia/Hong_Kong", year: "numeric", month: "2-digit", day: "2-digit",
+        }).format(new Date());
+      }
+      function boardMonday(today) {
+        let start = mondayOf(today);
+        if (weekdayUtc(today) === 0) start = addDays(start, 7);
+        return clampMonday(start);
+      }
+      function weekSlots(start) {
+        return [0, 1, 2, 3, 4, 5].map((offset) => {
+          const day = addDays(start, offset);
+          return day >= RANGE_START && day <= RANGE_END ? day : null;
+        });
+      }
+      function weekDays(start) { return weekSlots(start).filter(Boolean); }
+      function formatDm(iso) {
+        const [, m, d] = iso.split("-");
+        return Number(d) + "/" + Number(m);
+      }
+      function formatRange(start) {
+        const days = weekDays(start);
+        const a = days[0] || start;
+        const b = days[days.length - 1] || start;
+        if (a.slice(0, 4) === b.slice(0, 4)) return formatDm(a) + " – " + formatDm(b);
+        return formatDm(a) + "/" + a.slice(0, 4) + " – " + formatDm(b) + "/" + b.slice(0, 4);
+      }
+      function formatStamp(date) {
+        const day = new Intl.DateTimeFormat("en-GB", {
+          timeZone: "Asia/Hong_Kong", day: "2-digit", month: "2-digit", year: "numeric",
+        }).format(date);
+        const time = new Intl.DateTimeFormat("en-GB", {
+          timeZone: "Asia/Hong_Kong", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",
+        }).format(date);
+        return day + " " + time;
+      }
+      function escapeHtml(value) {
+        const map = { "&": "amp", "<": "lt", ">": "gt", '"': "quot", "'": "#39" };
+        return String(value).replace(/[&<>"']/g, (ch) => "&" + map[ch] + ";");
+      }
+      function keyOf(car, day, slot) { return car + "|" + day + "|" + slot; }
+      function findBooking(car, day, slot) {
+        return bookings.find((item) => item.car === car && item.day === day && item.slot === slot);
+      }
+      function savedLabel() {
+        if (!savedAt) return "尚未保存";
+        const date = new Date(savedAt);
+        return Number.isNaN(date.getTime()) ? "尚未保存" : formatStamp(date);
+      }
+      function load() {
+        try {
+          const raw = localStorage.getItem(KEY);
+          if (!raw) return;
+          const data = JSON.parse(raw);
+          bookings = Array.isArray(data.bookings) ? data.bookings.filter((item) => item && item.borrower && item.destination) : [];
+          savedAt = typeof data.savedAt === "string" ? data.savedAt : null;
+        } catch { /* keep empty */ }
+      }
+      function write() {
+        savedAt = new Date().toISOString();
+        localStorage.setItem(KEY, JSON.stringify({ savedAt, bookings }));
+        const node = document.getElementById("saved");
+        if (node) node.textContent = savedLabel();
+      }
+      function cellButton(car, day, slot) {
+        const booking = findBooking(car.code, day, slot.id);
+        const attrs = 'data-action="open" data-car="' + car.code + '" data-day="' + day + '" data-slot="' + slot.id + '"';
+        if (!booking) {
+          return '<button class="cell free" ' + attrs + '><span class="keeper">' + escapeHtml(car.keeper) + "</span></button>";
+        }
+        return '<button class="cell booked" ' + attrs + ">" +
+          '<span class="bar"></span>' +
+          '<span class="who">' + escapeHtml(booking.borrower) + "</span>" +
+          (booking.driver ? '<span class="sub">司機 ' + escapeHtml(booking.driver) + "</span>" : "") +
+          '<span class="sub">' + escapeHtml(booking.destination) + "</span>" +
+          (booking.note ? '<span class="note">' + escapeHtml(booking.note) + "</span>" : "") +
+          "</button>";
+      }
+      function paint() {
+        const today = hkToday();
+        const columns = weekSlots(monday);
+        const days = weekDays(monday);
+        if (!days.includes(mobileDay)) mobileDay = days.includes(today) ? today : days[0];
+        const atStart = monday <= RANGE_START;
+        const atEnd = monday >= lastMonday();
+        const current = monday === boardMonday(today);
+        let head = "";
+        let rows = "";
+        columns.forEach((day, index) => {
+          if (!day) { head += "<div></div>"; return; }
+          head += '<div class="day' + (day === today ? " today" : "") + '"><p class="w">' +
+            (day === today ? "今日" : "星期" + WEEKDAY[index]) + '</p><p class="d">' + formatDm(day) + "</p></div>";
+        });
+        CARS.forEach((car, carIndex) => {
+          SLOTS.forEach((slot) => {
+            const gap = carIndex > 0 && slot.id === "am" ? " gap" : "";
+            rows += '<div class="rowlabel' + gap + '"><span class="code">' + car.code +
+              '</span><span class="when">' + slot.label + " " + slot.time + "</span></div>";
+            columns.forEach((day) => {
+              rows += day
+                ? '<div class="' + gap.trim() + '">' + cellButton(car, day, slot) + "</div>"
+                : "<div></div>";
+            });
+          });
+        });
+        let tabs = "";
+        let cards = "";
+        days.forEach((day, index) => {
+          tabs += '<button class="tab' + (day === mobileDay ? " on" : "") + '" data-action="day" data-day="' + day + '"><small>' +
+            (day === today ? "今日" : "週" + WEEKDAY[index]) + "</small><b>" + formatDm(day) + "</b></button>";
+        });
+        CARS.forEach((car) => {
+          cards += '<section class="card"><h2>' + car.code + "</h2>";
+          SLOTS.forEach((slot) => {
+            cards += '<p class="slotname">' + slot.label + " " + slot.time + "</p>" + cellButton(car, mobileDay, slot);
+          });
+          cards += "</section>";
+        });
+        sheet.innerHTML =
+          "<header><div class='top'><div><p class='kicker'>1 / WSD / 19</p><h1>公司車借用</h1>" +
+          "<p class='sub'>星期一至六 · 21/12/2026 至 31/12/2029 · 空格係保管經理</p>" +
+          "<p class='legend'>" + CARS.map((car) => "<span class='mono'>" + car.code + "</span> " + escapeHtml(car.keeper)).join(" · ") + "</p></div>" +
+          "<div><dl class='times'><div><dt>現在</dt><dd id='now'>" + formatStamp(new Date()) + "</dd></div>" +
+          "<div><dt>最後保存</dt><dd id='saved'>" + savedLabel() + "</dd></div></dl>" +
+          "</div></div>" +
+          "<div class='tools'><button class='btn icon' type='button' data-action='prev' aria-label='上週'" + (atStart ? " disabled" : "") + ">‹</button>" +
+          "<div class='range'><strong>" + formatRange(monday) + "</strong><span>" + (current ? "本週" : "其他週") + "</span></div>" +
+          "<button class='btn icon' type='button' data-action='next' aria-label='下週'" + (atEnd ? " disabled" : "") + ">›</button>" +
+          (current ? "" : "<button class='btn ghost' type='button' data-action='today'>返本週</button>") +
+          "</div></header>" +
+          "<div class='board'><div class='desk grid'><div></div>" + head + rows + "</div>" +
+          "<div class='phone'><div class='tabs'>" + tabs + "</div>" + cards + "</div></div>" +
+          "<p class='hint'>撳一格就登記。填好之後要撳保存，先會寫入呢部瀏覽器。</p>";
+      }
+
+      function openDialog(car, day, slot) {
+        target = { car, day, slot };
+        confirmRelease = false;
+        const booking = findBooking(car, day, slot);
+        const carInfo = CARS.find((item) => item.code === car);
+        const slotInfo = SLOTS.find((item) => item.id === slot);
+        document.getElementById("dialogMeta").textContent = car + " · 星期" + WEEKDAY[weekdayUtc(day) - 1] + " " + formatDm(day);
+        document.getElementById("dialogTitle").textContent = booking ? "更改借用" : "登記借用";
+        document.getElementById("dialogWhen").textContent = slotInfo.label + " " + slotInfo.time + " · 平時由 " + carInfo.keeper + " 保管";
+        form.borrower.value = booking ? booking.borrower : (localStorage.getItem(BORROWER_KEY) || "");
+        form.driver.value = booking ? booking.driver || "" : "";
+        form.destination.value = booking ? booking.destination : "";
+        form.note.value = booking ? booking.note || "" : "";
+        document.getElementById("formError").hidden = true;
+        releaseBtn.hidden = !booking;
+        releaseBtn.textContent = "取消借用";
+        overlay.hidden = false;
+        dialogWrap.hidden = false;
+        form.borrower.focus();
+      }
+      function closeDialog() {
+        target = null;
+        overlay.hidden = true;
+        dialogWrap.hidden = true;
+      }
+      function draft() {
+        return {
+          borrower: form.borrower.value.trim(),
+          driver: form.driver.value.trim(),
+          destination: form.destination.value.trim(),
+          note: form.note.value.trim(),
+        };
+      }
+      function commit(current) {
+        if (!target) return;
+        if (!current.borrower || !current.destination) return;
+        const id = keyOf(target.car, target.day, target.slot);
+        bookings = bookings.filter((item) => keyOf(item.car, item.day, item.slot) !== id);
+        bookings.push({ id, car: target.car, day: target.day, slot: target.slot, ...current });
+        try { localStorage.setItem(BORROWER_KEY, current.borrower); } catch { /* ignore */ }
+        write();
+        closeDialog();
+        paint();
+      }
+      function release() {
+        if (!target) return;
+        if (!confirmRelease) {
+          confirmRelease = true;
+          releaseBtn.textContent = "確認取消借用";
+          return;
+        }
+        const id = keyOf(target.car, target.day, target.slot);
+        bookings = bookings.filter((item) => keyOf(item.car, item.day, item.slot) !== id);
+        write();
+        closeDialog();
+        paint();
+      }
+      sheet.addEventListener("click", (event) => {
+        const button = event.target.closest("[data-action]");
+        if (!button || button.disabled) return;
+        const action = button.dataset.action;
+        if (action === "prev") monday = clampMonday(addDays(monday, -7));
+        else if (action === "next") monday = clampMonday(addDays(monday, 7));
+        else if (action === "today") monday = boardMonday(hkToday());
+        else if (action === "day") { mobileDay = button.dataset.day; paint(); return; }
+        else if (action === "open") { openDialog(button.dataset.car, button.dataset.day, button.dataset.slot); return; }
+        else return;
+        location.hash = monday === boardMonday(hkToday()) ? "" : monday;
+        paint();
+      });
+      form.addEventListener("submit", (event) => { event.preventDefault(); commit(draft()); });
+      releaseBtn.addEventListener("click", release);
+      document.getElementById("closeDialog").addEventListener("click", closeDialog);
+      overlay.addEventListener("click", closeDialog);
+      document.addEventListener("keydown", (event) => { if (event.key === "Escape") closeDialog(); });
+      window.setInterval(() => {
+        const node = document.getElementById("now");
+        if (node) node.textContent = formatStamp(new Date());
+      }, 1000);
+
+      load();
+      const hash = location.hash.replace("#", "");
+      monday = isMonday(hash) ? clampMonday(hash) : boardMonday(hkToday());
+      mobileDay = weekDays(monday).includes(hkToday()) ? hkToday() : weekDays(monday)[0];
+      paint();
+    </script>
+  </body>
+</html>

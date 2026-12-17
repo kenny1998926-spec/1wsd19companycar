@@ -1,0 +1,78 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "WenQuanYi Zen Hei", "PingFang HK", "PingFang TC", "Noto Sans HK",
+    "Microsoft JhengHei", "Heiti TC", sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", "WenQuanYi Zen Hei Mono", Menlo, Consolas,
+    monospace;
+
+  --color-bg: #f3f1ec;
+  --color-surface: #fbfaf7;
+  --color-ink: #1c1b18;
+  --color-muted: #6f6a62;
+  --color-faint: #8d877e;
+  --color-line: #e3dfd6;
+  --color-line-strong: #c9c2b6;
+  --color-hold: #ece8e0;
+  --color-accent: #1e3a4c;
+  --color-accent-fg: #f6f3ee;
+
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1.25rem;
+  --radius-xl: 1.75rem;
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background: var(--color-bg);
+    color: var(--color-ink);
+    line-height: 1.5;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+.week-grid {
+  display: grid;
+  grid-template-columns: 7.25rem repeat(6, minmax(0, 1fr));
+  gap: 0.375rem;
+  align-items: stretch;
+}
+
+.dialog-panel {
+  animation: dialog-in 250ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.press:active {
+  transform: scale(0.98);
+}
+
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dialog-panel {
+    animation: none;
+  }
+
+  .press:active {
+    transform: none;
+  }
+}
